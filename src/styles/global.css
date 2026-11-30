@@ -1,0 +1,55 @@
+:root {
+  font-family: "DM Sans", sans-serif;
+  color: #f4e8df;
+  background: #160d13;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  font-weight: 300;
+  --ink: #f3e8dd;
+  --muted: #bd9e97;
+  --gold: #d6b681;
+  --red: #ca5660;
+  --line: rgba(224, 191, 156, 0.26);
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: auto;
+  background: #160d13;
+}
+body {
+  margin: 0;
+  min-width: 320px;
+  overflow-x: hidden;
+}
+button,
+input {
+  font: inherit;
+}
+button {
+  color: inherit;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible {
+  outline: 1px solid #edc294;
+  outline-offset: 4px;
+}
+::selection {
+  color: #180d15;
+  background: #e8bd8d;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
