@@ -1,197 +1,23 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Hu Tao — A Butterfly's Tour | 胡桃</title>
-<meta name="description" content="Follow Hu Tao, 77th Director of Wangsheng Funeral Parlor, on a scroll-through tour of her lore. A VRM-powered story scroll with parallax." />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="style.css" />
-<script type="importmap">
-{
-  "imports": {
-    "three": "./vendor/three/three.module.js",
-    "three/addons/": "./vendor/three/addons/",
-    "@pixiv/three-vrm": "./vendor/three-vrm/three-vrm.module.js"
-  }
-}
-</script>
-</head>
-<body>
-
-<!-- ===== Loading screen ===== -->
-<div id="loader" aria-live="polite">
-  <div class="loader-card">
-    <img src="hutao.png" alt="Hu Tao" class="loader-img" />
-    <div class="loader-title">胡桃 <span>Hu Tao</span></div>
-    <div class="loader-sub">Summoning the 77th Director…</div>
-    <div class="loader-bar"><div class="loader-bar-fill"></div></div>
-    <div class="loader-hint">Loading her VRM model — scroll works even while she arrives</div>
-  </div>
-</div>
-
-<!-- ===== Fixed background layers (parallax) ===== -->
-<div class="bg" aria-hidden="true">
-  <div class="bg-sky"></div>
-  <div class="bg-moon" data-parallax="0.08"></div>
-  <svg class="bg-mountains far" data-parallax="0.15" viewBox="0 0 1440 320" preserveAspectRatio="none">
-    <path d="M0,220 L180,140 L340,200 L520,110 L700,190 L880,120 L1060,200 L1240,130 L1440,210 L1440,320 L0,320 Z" />
-  </svg>
-  <svg class="bg-mountains near" data-parallax="0.3" viewBox="0 0 1440 320" preserveAspectRatio="none">
-    <path d="M0,260 L220,190 L420,250 L640,170 L860,250 L1080,180 L1300,250 L1440,210 L1440,320 L0,320 Z" />
-  </svg>
-  <div class="bg-vignette"></div>
-</div>
-<canvas id="petals" aria-hidden="true"></canvas>
-
-<!-- ===== 3D stage (Hu Tao) ===== -->
-<canvas id="vrm-canvas" aria-label="Hu Tao 3D model — your tour guide"></canvas>
-<div id="vrm-fallback" hidden>
-  <img src="hutao.png" alt="Hu Tao illustration" />
-</div>
-
-<!-- Speech bubble (Hu Tao talks to you) -->
-<div id="bubble" aria-live="polite">
-  <div class="bubble-tail"></div>
-  <p id="bubble-text">Oh~! A visitor! Come, let me show you around!</p>
-</div>
-
-<!-- ===== Top bar ===== -->
-<header id="topbar">
-  <div class="brand"><span class="brand-cn">胡桃</span><span class="brand-en">Hu Tao · A Butterfly's Tour</span></div>
-  <div class="progress-wrap"><div id="progress"></div></div>
-  <div class="topbar-right">
-    <span id="chapter-label">Prologue</span>
-    <button id="poke-btn" type="button" title="Say hi to Hu Tao">Say hi ✦</button>
-  </div>
-</header>
-
-<!-- Chapter dots -->
-<nav id="dots" aria-label="Chapters"></nav>
-
-<!-- Scroll hint -->
-<div id="scroll-hint">Scroll to follow Hu Tao <span>↓</span></div>
-
-<!-- ===== Story scroll ===== -->
-<main id="story">
-
-  <section class="chapter" data-chapter="0" data-title="Prologue" id="ch-0">
-    <div class="watermark" data-parallax="0.4" aria-hidden="true">胡桃</div>
-    <div class="card">
-      <div class="kicker">Prologue · 序章</div>
-      <h1>Welcome to<br/><span class="accent">Wangsheng</span></h1>
-      <p class="lead">The lanterns are lit, the plum blossoms are falling, and the 77th Director is waiting for you.</p>
-      <p>She's <strong>Hu Tao</strong> — Pyro Vision holder, polearm master, and the youngest director in the history of <strong>Wangsheng Funeral Parlor</strong> in Liyue. Playful, mischievous, and impossible to ignore, she has one mission: to show you that a farewell can be warm, bright, and full of life.</p>
-      <p>Follow her. Every scroll, she'll strike a new pose and tell you another piece of her story. Ready? Let's go~</p>
-      <blockquote>“If you feel bored, come find me! I'll take you on a tour of Wangsheng!”</blockquote>
-      <div class="facts">
-        <div><span>Vision</span><strong>Pyro</strong></div>
-        <div><span>Weapon</span><strong>Polearm</strong></div>
-        <div><span>Constellation</span><strong>Papilio Praesidium</strong></div>
-        <div><span>Birthday</span><strong>July 15</strong></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" data-chapter="1" data-title="The 77th Director" id="ch-1">
-    <div class="watermark" data-parallax="0.4" aria-hidden="true">堂主</div>
-    <div class="card">
-      <div class="kicker">Chapter I · 第一章</div>
-      <h2>The 77th Director</h2>
-      <p>Hu Tao inherited Wangsheng at a young age — the 77th director to carry the plum-blossom seal. Where others saw a solemn, untouchable duty, she saw an opportunity: to make funerals <em>celebrations of a life well-lived</em>.</p>
-      <p>She's famous across Liyue for two things: her endless energy, and her talent for teasing <strong>Zhongli</strong>, the parlor's consultant — especially when he spends all the mora on rare stones and antiques. “Zhongli~! You did it again!”</p>
-      <p>But don't be fooled by the giggles. When it comes to her work, Hu Tao is meticulous and sincere. She believes the dead deserve dignity, and the living deserve a proper goodbye.</p>
-      <blockquote>“A funeral isn't the end of a story. It's the final, brightest chapter.”</blockquote>
-      <div class="facts">
-        <div><span>Role</span><strong>77th Director</strong></div>
-        <div><span>Parlor</span><strong>Wangsheng 往生堂</strong></div>
-        <div><span>Companion</span><strong>Boo Tao</strong></div>
-        <div><span>Vibe</span><strong>Chaotic-good</strong></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" data-chapter="2" data-title="Wangsheng Funeral Parlor" id="ch-2">
-    <div class="watermark" data-parallax="0.4" aria-hidden="true">往生</div>
-    <div class="card">
-      <div class="kicker">Chapter II · 第二章</div>
-      <h2>Wangsheng Funeral Parlor</h2>
-      <p>Wangsheng — “the hall of passing” — is Liyue's oldest funeral parlor, handling farewells for the city's people for generations. To outsiders it can seem quiet, even eerie. Hu Tao is determined to change that.</p>
-      <p>Under her direction, Wangsheng funerals are warm affairs: music, flowers, stories shared aloud, and a send-off that honors everything the departed loved. She insists that grief should be met with gratitude, not fear.</p>
-      <p>“People think death is scary,” she says with a grin. “But honestly? The scariest thing is a life never truly lived. Let's fix that.”</p>
-      <blockquote>“Don't look so nervous! Our funerals are warm, bright, and full of life. Promise!”</blockquote>
-      <div class="facts">
-        <div><span>City</span><strong>Liyue 璃月</strong></div>
-        <div><span>Motto</span><strong>Honor every life</strong></div>
-        <div><span>Flower</span><strong>Plum blossom 梅花</strong></div>
-        <div><span>Reputation</span><strong>Misunderstood</strong></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" data-chapter="3" data-title="The Butterfly's Burden" id="ch-3">
-    <div class="watermark" data-parallax="0.4" aria-hidden="true">蝶</div>
-    <div class="card">
-      <div class="kicker">Chapter III · 第三章</div>
-      <h2>The Butterfly's Burden</h2>
-      <p>Hu Tao can see what others cannot: <strong>spirits</strong>. The dead linger near her, and butterflies carry their last wishes between the worlds. Her little ghost friend <strong>Boo Tao</strong> is proof — a playful spirit who follows her everywhere.</p>
-      <p>In her story quest, <em>Butterfly's Burden</em>, she journeys to Wuwang Hill, seeking the border between life and death itself. What she finds there changes her: death is not an enemy to fear, but a part of life to respect.</p>
-      <p>Every butterfly she releases is a promise — that no soul will be forgotten, and no farewell will be left unsaid.</p>
-      <blockquote>“Shh… see that butterfly? It carries a soul's last wish. I make sure it reaches home.”</blockquote>
-      <div class="facts">
-        <div><span>Gift</span><strong>Sees spirits</strong></div>
-        <div><span>Quest</span><strong>Butterfly's Burden</strong></div>
-        <div><span>Place</span><strong>Wuwang Hill</strong></div>
-        <div><span>Symbol</span><strong>Butterfly</strong></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" data-chapter="4" data-title="Guide to the Afterlife" id="ch-4">
-    <div class="watermark" data-parallax="0.4" aria-hidden="true">引路</div>
-    <div class="card">
-      <div class="kicker">Chapter IV · 第四章</div>
-      <h2>Guide to the Afterlife</h2>
-      <p>In battle, Hu Tao's Pyro flames become <strong>butterflies of fire</strong>. Her Elemental Skill, <em>Guide to Afterlife</em>, lets her enter the <strong>Paramita Papilio</strong> state — burning brighter, striking faster, and guiding lost souls with every blow.</p>
-      <p>Wielding her polearm — the legendary <strong>Staff of Homa</strong> — she dances through the fight like a festival lantern in the wind. To her, guiding the dead is not a burden. It's a dance, a duty, and a privilege.</p>
-      <p>“Follow my flame,” she calls, “and don't get lost, okay?”</p>
-      <blockquote>“Guide to Afterlife — my specialty! Follow my flame, and don't get lost, okay?”</blockquote>
-      <div class="facts">
-        <div><span>Skill</span><strong>Guide to Afterlife</strong></div>
-        <div><span>State</span><strong>Paramita Papilio</strong></div>
-        <div><span>Weapon</span><strong>Staff of Homa</strong></div>
-        <div><span>Element</span><strong>Pyro</strong></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="chapter" data-chapter="5" data-title="Epilogue" id="ch-5">
-    <div class="watermark" data-parallax="0.4" aria-hidden="true">再见</div>
-    <div class="card">
-      <div class="kicker">Epilogue · 终章</div>
-      <h2>A Life Well-Lived</h2>
-      <p>And so our tour ends — but Hu Tao's philosophy stays with you: <strong>live brightly, love deeply, and say goodbye with gratitude</strong>. That's the true meaning of Wangsheng.</p>
-      <p>She'll keep running the parlor, teasing Zhongli, releasing butterflies into the Liyue night, and making sure every soul finds its way home. And if you ever feel bored, lonely, or curious about the other side…</p>
-      <p>…you know where to find her. The lanterns will be lit. The Director will be grinning.</p>
-      <blockquote>“Well~ that's our tour! Remember: live brightly today. And if you're bored… come find me!”</blockquote>
-      <div class="facts">
-        <div><span>Lesson</span><strong>Live fully</strong></div>
-        <div><span>Promise</span><strong>Always here</strong></div>
-        <div><span>Next tour</span><strong>Anytime!</strong></div>
-        <div><span>Director</span><strong>Hu Tao 胡桃</strong></div>
-      </div>
-      <button id="replay" type="button">↺ Tour again from the top</button>
-    </div>
-  </section>
-
-  <footer>
-    <p>Fan-made lore scroll · Hu Tao © HoYoverse / miHoYo · 3D model: VRM (original model provided by miHoYo)</p>
-    <p class="footer-cn">胡桃 · 往生堂 · 蝶引馆</p>
-  </footer>
-</main>
-
-<script type="module" src="main.js"></script>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#160a10" />
+    <title>Hu Tao — A Butterfly's Tour 胡桃</title>
+    <meta
+      name="description"
+      content="Follow Hu Tao, 77th Director of Wangsheng Funeral Parlor, on a scroll-through tour of her lore. A React + VRM story site where she poses for every chapter."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@500;700;900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
 </html>
