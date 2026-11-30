@@ -33,56 +33,21 @@ button { font: inherit; color: inherit; }
 
 /* ------------------------------------------------------------------ stage */
 
-.backdrop { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-
-.backdrop-sky {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(ellipse 78% 55% at 74% 16%, rgba(230, 57, 70, 0.22), transparent 62%),
-    radial-gradient(ellipse 60% 50% at 18% 88%, rgba(164, 19, 60, 0.2), transparent 66%),
-    linear-gradient(180deg, #1d0d16 0%, #2a101c 38%, #140a0f 100%);
-}
-
-.backdrop-moon {
-  position: absolute;
-  top: 7%;
-  right: 11%;
-  width: clamp(90px, 12vw, 160px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: radial-gradient(circle at 38% 38%, #fff7e4 0%, #f0d9a8 56%, rgba(240, 217, 168, 0.2) 78%, transparent 80%);
-  box-shadow: 0 0 90px 30px rgba(240, 217, 168, 0.16);
-}
-
-.ridge { position: absolute; left: 0; bottom: 0; width: 100%; }
-.ridge-far { height: 34vh; fill: rgba(58, 22, 34, 0.5); }
-.ridge-near { height: 21vh; fill: rgba(18, 8, 13, 0.93); }
-.backdrop-vignette {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(ellipse at center, transparent 52%, rgba(0, 0, 0, 0.55) 100%);
-}
-
 .stage-host {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 0;
   pointer-events: none;
 }
 
-.vrm-canvas {
+.stage-host canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-.petals {
-  position: fixed;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-}
+
+
 
 /* ----------------------------------------------------------------- loader */
 
@@ -253,6 +218,15 @@ button { font: inherit; color: inherit; }
   transform: rotate(45deg);
 }
 
+/* depth hint: a soft vignette that tightens as you travel deeper */
+.depth-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 75% 65% at 50% 48%, transparent 45%, rgba(6, 2, 5, 0.55) 100%);
+}
+
 /* ------------------------------------------------------------------ story */
 
 .story { position: relative; z-index: 3; }
@@ -291,9 +265,11 @@ button { font: inherit; color: inherit; }
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.5);
   opacity: 0;
   transform: translateY(34px);
-  transition: opacity 0.75s ease, transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.75s ease;
+  transform-style: preserve-3d;
+  will-change: transform;
 }
-.chapter.is-visible .card { opacity: 1; transform: translateY(0); }
+.chapter.is-visible .card { opacity: 1; }
 
 .kicker {
   font-family: var(--serif);
@@ -373,7 +349,12 @@ button { font: inherit; color: inherit; }
 
 @media (max-width: 900px) {
   .chapter { padding: 56px 14px 54vh; align-items: flex-start; min-height: 110vh; }
-  .card { width: 100%; padding: 22px 20px; background: rgba(24, 12, 18, 0.87); }
+  .card {
+    width: 100%;
+    padding: 22px 20px;
+    background: rgba(24, 12, 18, 0.87);
+    transform: none !important;
+  }
   .card h2 { font-size: clamp(1.75rem, 7.4vw, 2.35rem); margin-bottom: 12px; }
   .card p { font-size: 0.94rem; margin-bottom: 10px; }
   .card blockquote { font-size: 1.02rem; margin: 14px 0; }
@@ -391,7 +372,7 @@ button { font: inherit; color: inherit; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .card { opacity: 1; transform: none; transition: none; }
+  .card { opacity: 1; transform: none !important; transition: none; }
   .loader-portrait, .scroll-cue span { animation: none; }
   .bubble { transition: none; }
 }

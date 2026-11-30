@@ -1,9 +1,13 @@
 # Hu Tao — A Butterfly's Tour 胡桃
 
-A scroll-driven lore site built with **React + Vite**, where Hu Tao's VRM model is
-your tour guide. Every chapter you scroll into she moves into a new, deliberately
-cute pose, changes expression, and talks to you in a speech bubble pinned above her
-head.
+A **fully 3D** scroll-driven lore site: React + Vite in front, a real Three.js world
+behind. As you scroll, the camera flies down a lantern-lit Liyue path while Hu Tao's
+VRM model walks beside you, striking a new cute pose and talking in a speech bubble
+pinned above her head.
+
+The parallax is **true depth parallax**, not a stack of images: the camera physically
+travels 96 units through the scene, so the moon, six mountain ridges, stone gates,
+lanterns, rooftops, mist and falling petals each move at their own rate.
 
 ## Run it
 
@@ -26,10 +30,24 @@ The model and thumbnail are served from `public/`, so no extra setup is needed.
 
 | Piece | File | What it does |
 | --- | --- | --- |
-| Story content | `src/poses.js` | Six chapters, their lore, quotes, facts, and pose data |
-| 3D stage | `src/three/HuTaoStage.js` | Loads the VRM, applies poses, renders, draws petals |
+| 3D world | `src/three/World.js` | Sky shader, moon, ridges, gates, lanterns, rooftops, petals, mist |
+| 3D stage | `src/three/HuTaoStage.js` | Loads the VRM, poses her, flies the camera, renders |
+| Story content | `src/poses.js` | Six chapters, lore, quotes, facts, and solved poses |
 | React bridge | `src/three/useHuTaoStage.js` | Mount/unmount, pointer look, head-screen tracking |
 | UI | `src/components/*.jsx` | Cards, bubble, top bar, chapter dots, loader |
+
+### The 3D journey
+
+| Element | How it works |
+| --- | --- |
+| Camera travel | Story progress `0..1` maps to `z = +8 → -88`, damped for smoothness |
+| Depth layers | 6 ridges from `z=-245` to `z=-94`, so every layer stays in front of the camera for the whole trip |
+| Stone gates | One every 16 units — six gates, one per chapter — act as near-field depth markers |
+| Sky | Custom shader sphere, gradient + lantern bloom, colour-blended per chapter |
+| Palette | Six chapter palettes (crimson → plum → amber → moonlit blue → fire → dawn) cross-fade as you read |
+| Petals | 520 `THREE.Points` that fall, sway, and wrap around the camera |
+| Her model | Pinned to the camera's near plane, always in front (world layers are depth-write-disabled so she is never occluded) |
+| HTML cards | Tilt in 3D (`rotateX/rotateY/translateZ`) as they pass the viewport centre |
 
 A middle-band `IntersectionObserver` (`rootMargin: -38%`) decides the active chapter,
 so she changes pose exactly when a card reaches the centre of the screen.

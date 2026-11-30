@@ -5,7 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { VRMLoaderPlugin, VRMUtils } from '@pixiv/three-vrm';
 import { CHAPTERS, POKE_LINES, EXPRESSION_ALIASES, curlHand } from '../poses.js';
-import { buildPetalTexture, buildShadowTexture } from './textures.js';
+import { buildShadowTexture } from './textures.js';
+import World, { WORLD_LENGTH } from './World.js';
 
 const MODEL_URL = '/5106481623181177642.vrm';
 const MODEL_HEIGHT = 1.62; // metres, measured from the skeleton
@@ -36,13 +37,16 @@ export default class HuTaoStage {
 
     this.bones = {};
     this.rest = {};
+    this.storyProgress = 0;     // 0..1 across the whole story
+    this.cameraStory = 0;       // smoothed story progress used for travel
+    this.currentPalette = 0;
     this.expressions = { happy: 0, sad: 0, relaxed: 0, surprised: 0, angry: 0, hmpf: 0, chill: 0 };
     this.layout = { x: 0, y: 0, scale: 1 };
     this.reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     this.initRenderer();
     this.initScene();
-    this.initPetals();
+    this.world = new World(this.scene);
     this.load();
     this.tick = this.tick.bind(this);
     this.raf = requestAnimationFrame(this.tick);
@@ -53,7 +57,7 @@ export default class HuTaoStage {
   initRenderer() {
     this.renderer = new THREE.WebGLRenderer({
       canvas: this.canvas,
-      alpha: true,
+      alpha: false,
       antialias: true,
       powerPreference: 'high-performance',
     });
@@ -67,7 +71,7 @@ export default class HuTaoStage {
   initScene() {
     const { renderer } = this;
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(30, 1, 0.1, 60);
+    this.camera = new THREE.PerspectiveCamera(34, 1, 0.1, 520);
 
     const pmrem = new THREE.PMREMGenerator(renderer);
     const room = new RoomEnvironment();
@@ -76,15 +80,18 @@ export default class HuTaoStage {
 
     this.scene.add(new THREE.HemisphereLight(0xffe6d5, 0x2b1018, 0.9));
 
-    const key = new THREE.DirectionalLight(0xfff2de, 1.55);
-    key.position.set(2.2, 3.2, 3);
+    // Key light travels with the camera so she is always lit the same way
+    const key = new THREE.DirectionalLight(0xfff2de, 1.7);
+    key.position.set(2.4, 3.4, 3);
     this.scene.add(key);
+    this.keyLight = key;
 
-    const rim = new THREE.DirectionalLight(0xe63946, 1.35);
-    rim.position.set(-2.4, 2.2, -2.2);
+    const rim = new THREE.DirectionalLight(0xe63946, 1.5);
+    rim.position.set(-2.6, 2.4, -2.4);
     this.scene.add(rim);
+    this.rimLight = rim;
 
-    const fill = new THREE.DirectionalLight(0x9ec1ff, 0.4);
+    const fill = new THREE.DirectionalLight(0x9ec1ff, 0.42);
     fill.position.set(-2.2, 1.2, 2.4);
     this.scene.add(fill);
 
@@ -118,6 +125,7 @@ export default class HuTaoStage {
     const headFraction = mobile ? 0.53 : 0.17;
     const bodyFraction = mobile ? 0.5 : narrow ? 0.76 : 0.71;
 
+    this.camBase = { y: camY, z: camZ };
     this.camera.position.set(0, camY, camZ);
     this.camera.lookAt(0, camY, 0);
     this.camera.updateProjectionMatrix();
@@ -131,6 +139,7 @@ export default class HuTaoStage {
 
     if (this.model) {
       this.model.position.x = this.layout.x;
+      this.model.position.z = 0;
       this.model.scale.setScalar(this.layout.scale);
     }
     this.shadow.position.x = this.layout.x;
@@ -237,6 +246,11 @@ export default class HuTaoStage {
     this.scrollVelocity += delta;
   }
 
+  /** 0..1 through the story. Drives camera travel and the world palette. */
+  setStoryProgress(progress) {
+    this.storyProgress = Math.max(0, Math.min(1, progress));
+  }
+
   resize() {
     this.renderer.setSize(window.innerWidth, window.innerHeight, false);
     this.layoutModel();
@@ -258,11 +272,10 @@ export default class HuTaoStage {
   dispose() {
     this.disposed = true;
     cancelAnimationFrame(this.raf);
-    if (this.petals) cancelAnimationFrame(this.petals.raf);
     if (this.vrm) VRMUtils.deepDispose(this.vrm.scene);
+    if (this.world) this.world.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss?.();
-    if (this.petalCanvas) this.petalCanvas.remove();
     if (this.canvas) this.canvas.remove();
   }
 
@@ -295,6 +308,7 @@ export default class HuTaoStage {
       dt,
     );
     this.model.position.x = damp(this.model.position.x, this.layout.x + sway, 4, dt);
+    this.model.position.z = damp(this.model.position.z, this.camera.position.z - this.camBase.z, 8, dt);
     this.model.rotation.y = damp(
       this.model.rotation.y,
       Math.PI + (pose.rootTurn || 0) + (this.reduceMotion ? 0 : this.mouse.sx * 0.1),
@@ -424,6 +438,37 @@ export default class HuTaoStage {
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const t = this.clock.elapsedTime;
 
+    // --- camera flies down the path as you read ---
+    const damp = THREE.MathUtils.damp;
+    this.cameraStory = damp(this.cameraStory, this.storyProgress, 3.2, dt);
+    const travel = this.cameraStory * WORLD_LENGTH;
+    const baseZ = this.camBase?.z ?? 3.9;
+    const baseY = this.camBase?.y ?? 0.95;
+
+    // gentle vertical drift and a slow sinusoidal weave so travel reads as motion
+    const driftY = Math.sin(this.cameraStory * Math.PI * 2.2) * 0.55;
+    const sway = Math.sin(this.cameraStory * Math.PI * 3.1) * 0.9;
+    const scrollKick = THREE.MathUtils.clamp(this.scrollVelocity * 0.002, -0.18, 0.18);
+
+    this.camera.position.z = baseZ - travel;
+    this.camera.position.x = sway + (this.reduceMotion ? 0 : this.mouse.sx * 0.35);
+    this.camera.position.y = baseY + driftY + (this.reduceMotion ? 0 : -this.mouse.sy * 0.22) + scrollKick;
+    this.camera.lookAt(sway * 0.4, baseY + driftY * 0.5 + 0.12, this.camera.position.z - 6);
+
+    // 3D world reacts to progress
+    this.world.updatePalette(this.cameraStory);
+    this.world.update(dt, this.camera.position.z);
+
+    // key light rides with the camera so she never falls into shadow
+    if (this.keyLight) {
+      this.keyLight.position.set(this.camera.position.x + 2.4, 3.4, this.camera.position.z + 3);
+      this.keyLight.target.position.set(this.camera.position.x, 1, this.camera.position.z);
+      this.keyLight.target.updateMatrixWorld();
+    }
+    if (this.rimLight) {
+      this.rimLight.position.set(this.camera.position.x - 2.6, 2.4, this.camera.position.z - 2.4);
+    }
+
     const ease = Math.min(1, dt * 4);
     this.mouse.sx += (this.mouse.x - this.mouse.sx) * ease;
     this.mouse.sy += (this.mouse.y - this.mouse.sy) * ease;
@@ -446,86 +491,10 @@ export default class HuTaoStage {
       }
       this.vrm.update(dt);
       this.shadow.position.x = this.model.position.x;
+      this.shadow.position.z = this.model.position.z;
     }
 
     this.renderer.render(this.scene, this.camera);
-  }
-
-  /* -------------------------------------------------------------- petals */
-
-  initPetals() {
-    this.petalCanvas = document.createElement('canvas');
-    this.petalCanvas.className = 'petals';
-    document.body.appendChild(this.petalCanvas);
-    this.pctx = this.petalCanvas.getContext('2d');
-    this.petalSprite = buildPetalTexture();
-    this.petals = [];
-    this.sizePetals();
-    const count = window.innerWidth < 700 ? 26 : 52;
-    for (let i = 0; i < count; i++) this.petals.push(this.makePetal(true));
-    let last = performance.now();
-    const loop = (now) => {
-      if (this.disposed) return;
-      this.petals.raf = requestAnimationFrame(loop);
-      const dt = Math.min((now - last) / 1000, 0.05) || 0.016;
-      last = now;
-      this.drawPetals(dt);
-    };
-    this.petals.raf = requestAnimationFrame(loop);
-  }
-
-  sizePetals() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    this.petalCanvas.width = Math.floor(window.innerWidth * dpr);
-    this.petalCanvas.height = Math.floor(window.innerHeight * dpr);
-    this.petalCanvas.style.width = `${window.innerWidth}px`;
-    this.petalCanvas.style.height = `${window.innerHeight}px`;
-    this.pctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  makePetal(anywhere) {
-    return {
-      x: Math.random() * window.innerWidth,
-      y: anywhere ? Math.random() * window.innerHeight : -30,
-      size: 4 + Math.random() * 7,
-      speed: 0.25 + Math.random() * 0.65,
-      sway: Math.random() * Math.PI * 2,
-      swaySpeed: 0.4 + Math.random() * 0.9,
-      rot: Math.random() * Math.PI * 2,
-      spin: (Math.random() - 0.5) * 0.02,
-      depth: 0.35 + Math.random() * 0.65,
-      pink: Math.random() < 0.66,
-    };
-  }
-
-  drawPetals(dt) {
-    const { pctx } = this;
-    const w = window.innerWidth;
-    const h = window.innerHeight;
-    pctx.clearRect(0, 0, w, h);
-    const wind = this.scrollVelocity * 0.12;
-    for (const p of this.petals) {
-      p.sway += 0.02 * p.swaySpeed;
-      p.x += Math.sin(p.sway) * 0.5 + wind * p.depth;
-      p.y += p.speed * p.depth * (this.reduceMotion ? 0.4 : 1) * 60 * dt;
-      p.rot += p.spin;
-      if (p.y > h + 30) Object.assign(p, this.makePetal(false));
-      if (p.x < -40) p.x = w + 30;
-      if (p.x > w + 40) p.x = -30;
-
-      pctx.save();
-      pctx.translate(p.x, p.y);
-      pctx.rotate(p.rot);
-      pctx.globalAlpha = 0.3 + p.depth * 0.45;
-      pctx.drawImage(
-        this.petalSprite,
-        (-p.size * 1.5) / 2,
-        (-p.size * 1.5) / 2,
-        p.size * 1.5,
-        p.size * 1.5,
-      );
-      pctx.restore();
-    }
   }
 
   /* --------------------------------------------------------------- utils */
@@ -541,4 +510,3 @@ export default class HuTaoStage {
   }
 }
 
-export { buildPetalTexture };

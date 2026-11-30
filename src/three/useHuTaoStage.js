@@ -28,10 +28,7 @@ export function useHuTaoStage() {
         (event.clientY / window.innerHeight) * 2 - 1,
       );
     };
-    const onResize = () => {
-      stage.resize();
-      stage.sizePetals();
-    };
+    const onResize = () => stage.resize();
     window.addEventListener('pointermove', onPointerMove, { passive: true });
     window.addEventListener('resize', onResize);
 
@@ -68,5 +65,9 @@ export function useHuTaoStage() {
     stageRef.current?.setScrollDelta(delta);
   }, []);
 
-  return { hostRef, status, progress, pokeLine, headScreen, setChapter, poke, addScrollDelta };
+  const setStoryProgress = useCallback((progress) => {
+    stageRef.current?.setStoryProgress(progress);
+  }, []);
+
+  return { hostRef, status, progress, pokeLine, headScreen, setChapter, poke, addScrollDelta, setStoryProgress };
 }
